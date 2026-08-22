@@ -2,6 +2,13 @@
 // SISTEMA JHONATAN 2026
 // Base de dados inicial
 // ==========================================
+const SUPABASE_URL = "https://pukrnjzkevwdaoujltt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_CGCe34VOxYj-7Q3CkpwCQQ_zXaD_ng-";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
 let areaEmEdicao = null;
 let demandaEmEdicao = null;
 
@@ -1967,7 +1974,7 @@ function mostrarFormularioProspeccao() {
         </section>
     `;
 }
-function salvarProspeccao() {
+async function salvarProspeccao() {
     const prospeccao = {
         id: Date.now(),
         nome: document.getElementById("nomeProspeccao").value.trim(),
@@ -1994,6 +2001,19 @@ function salvarProspeccao() {
         "sistemaJhonatanProspeccoes",
         JSON.stringify(lista)
     );
+
+    try {
+        await window.firebaseJhonatan.salvarDocumento(
+            "prospeccoes",
+            String(prospeccao.id),
+            prospeccao
+        );
+
+        alert("Prospecção salva no computador e no Firebase.");
+    } catch (erro) {
+        console.error("Erro ao salvar a prospecção no Firebase:", erro);
+        alert("Salva no computador, mas não foi possível enviar ao Firebase.");
+    }
 
     mostrarProspeccao();
 }
@@ -2326,3 +2346,38 @@ function atualizarCompromissoAgenda(id) {
 
     mostrarAgenda();
 }
+
+window.addEventListener("prospeccoesFirebaseAtualizadas", (evento) => {
+    const recebidas = Array.isArray(evento.detail)
+        ? evento.detail
+        : [];
+
+    const salvasNoAparelho = JSON.parse(
+        localStorage.getItem("sistemaJhonatanProspeccoes") || "[]"
+    );
+
+    const prospeccoesPorId = new Map(
+        salvasNoAparelho.map((item) => [String(item.id), item])
+    );
+
+    recebidas.forEach((item) => {
+        const identificador = String(item.id);
+
+        prospeccoesPorId.set(identificador, {
+            ...prospeccoesPorId.get(identificador),
+            ...item
+        });
+    });
+
+    const prospeccoesSincronizadas =
+        Array.from(prospeccoesPorId.values());
+
+    localStorage.setItem(
+        "sistemaJhonatanProspeccoes",
+        JSON.stringify(prospeccoesSincronizadas)
+    );
+
+    if (document.getElementById("listaProspeccoes")) {
+        mostrarProspeccao();
+    }
+});
