@@ -300,3 +300,44 @@ onAuthStateChanged(autenticacao, (usuario) => {
         pararSincronizacaoProspeccoes = null;
     }
 });
+let pararSincronizacaoAgenda = null;
+
+onAuthStateChanged(autenticacao, (usuario) => {
+    const email = usuario?.email?.toLowerCase();
+
+    if (
+        email === emailAutorizado &&
+        !pararSincronizacaoAgenda
+    ) {
+        pararSincronizacaoAgenda = onSnapshot(
+            collection(bancoDeDados, "agenda"),
+            (resultado) => {
+                const compromissos = resultado.docs.map((documento) => ({
+                    ...documento.data(),
+                    id: Number(documento.id) || documento.id
+                }));
+
+                window.dispatchEvent(
+                    new CustomEvent(
+                        "agendaFirebaseAtualizada",
+                        { detail: compromissos }
+                    )
+                );
+            },
+            (erro) => {
+                console.error(
+                    "Erro ao receber a agenda do Firebase:",
+                    erro
+                );
+            }
+        );
+    }
+
+    if (
+        email !== emailAutorizado &&
+        pararSincronizacaoAgenda
+    ) {
+        pararSincronizacaoAgenda();
+        pararSincronizacaoAgenda = null;
+    }
+});

@@ -2591,3 +2591,18 @@ window.addEventListener("prospeccoesFirebaseAtualizadas", (evento) => {
         mostrarProspeccao();
     }
 });
+window.addEventListener(
+    "agendaFirebaseAtualizada",
+    (evento) => {
+        const compromissos = evento.detail || [];
+
+        localStorage.setItem(
+            "sistemaJhonatanAgenda",
+            JSON.stringify(compromissos)
+        );
+
+        if (document.getElementById("listaAgenda")) {
+            mostrarAgenda();
+        }
+    }
+);
