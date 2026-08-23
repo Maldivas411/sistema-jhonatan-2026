@@ -2189,73 +2189,215 @@ function formatarDataAgenda(data) {
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
 function mostrarAgenda() {
-    document.querySelectorAll(".menu button").forEach(botao => {
-        botao.classList.remove("ativo");
-    });
+    document
+        .querySelectorAll(".menu button")
+        .forEach((botao) => {
+            botao.classList.remove("ativo");
+        });
 
     btnAgenda.classList.add("ativo");
 
     const compromissos = JSON.parse(
-    localStorage.getItem("sistemaJhonatanAgenda") || "[]"
-);
-compromissos.sort((a, b) => {
-    const dataA = new Date(`${a.data}T${a.hora}`);
-    const dataB = new Date(`${b.data}T${b.hora}`);
+        localStorage.getItem(
+            "sistemaJhonatanAgenda"
+        ) || "[]"
+    );
 
-    return dataA - dataB;
-});
+    compromissos.sort((a, b) => {
+        const dataA = new Date(
+            `${a.data}T${a.hora}`
+        );
+
+        const dataB = new Date(
+            `${b.data}T${b.hora}`
+        );
+
+        return dataA - dataB;
+    });
+
     conteudoPrincipal.innerHTML = `
         <div class="topo">
             <div>
                 <h1>📅 Agenda</h1>
-                <p>Organize seus compromissos e tarefas.</p>
+                <p>
+                    Organize seus compromissos e tarefas.
+                </p>
             </div>
         </div>
 
         <section class="card">
             <h2>📋 Agenda de Hoje</h2>
-            <p>Aqui vamos acompanhar seus compromissos, ligações e tarefas.</p>
-            <div id="listaAgenda"></div>
-${compromissos.length === 0
-    ? "<p>Nenhum compromisso cadastrado.</p>"
-    : compromissos.map(item => `
-        <div class="card">
-            <h3>📌 ${item.titulo}</h3>
-            <div class="acoes-agenda">
-    <button
-        class="btn-editar-agenda"
-        onclick="editarCompromissoAgenda(${item.id})"
-    >
-        ✏️ Editar
-    </button>
 
-    <button
-        class="btn-excluir-agenda"
-        onclick="excluirCompromissoAgenda(${item.id})"
-    >
-        🗑️ Excluir
-    </button>
-</div>
-           <p><strong>Data:</strong> ${formatarDataAgenda(item.data)}</p>
-            <p><strong>Hora:</strong> ${item.hora}</p>
-            <p><strong>Prioridade:</strong> ${item.prioridade}</p>
-            ${item.descricao ? `<p><strong>Descrição:</strong> ${item.descricao}</p>` : ""}
-        </div>
-    `).join("")
-}
+            <p>
+                Aqui vamos acompanhar seus compromissos,
+                ligações e tarefas.
+            </p>
+
+            <div id="listaAgenda"></div>
+
+            ${
+                compromissos.length === 0
+                    ? `
+                        <p>
+                            Nenhum compromisso cadastrado.
+                        </p>
+                    `
+                    : compromissos
+                        .map(
+                            (item) => `
+                                <div class="card">
+                                    <h3>
+                                        📌 ${item.titulo}
+                                    </h3>
+
+                                    <div class="acoes-agenda">
+                                        <button
+                                            class="btn-editar-agenda"
+                                            onclick="editarCompromissoAgenda(${item.id})"
+                                        >
+                                            ✏️ Editar
+                                        </button>
+
+                                        <button
+                                            class="btn-editar-agenda"
+                                            onclick="adicionarAoGoogleAgenda(${item.id})"
+                                        >
+                                            📆 Google Agenda
+                                        </button>
+
+                                        <button
+                                            class="btn-excluir-agenda"
+                                            onclick="excluirCompromissoAgenda(${item.id})"
+                                        >
+                                            🗑️ Excluir
+                                        </button>
+                                    </div>
+
+                                    <p>
+                                        <strong>Data:</strong>
+                                        ${formatarDataAgenda(item.data)}
+                                    </p>
+
+                                    <p>
+                                        <strong>Hora:</strong>
+                                        ${item.hora}
+                                    </p>
+
+                                    <p>
+                                        <strong>Prioridade:</strong>
+                                        ${item.prioridade}
+                                    </p>
+
+                                    ${
+                                        item.descricao
+                                            ? `
+                                                <p>
+                                                    <strong>Descrição:</strong>
+                                                    ${item.descricao}
+                                                </p>
+                                            `
+                                            : ""
+                                    }
+                                </div>
+                            `
+                        )
+                        .join("")
+            }
+
             <div class="acoes-form">
-                <button class="btn-nova-area" onclick="mostrarFormularioAgenda()">
-    + Novo Compromisso
-</button>
-<button
-    class="btn-editar-agenda"
-    onclick="window.firebaseJhonatan.ativarNotificacoesAgenda()"
->
-    🔔 Ativar Alertas
-</button>
+                <button
+                    class="btn-nova-area"
+                    onclick="mostrarFormularioAgenda()"
+                >
+                    + Novo Compromisso
+                </button>
+
+                <button
+                    class="btn-editar-agenda"
+                    onclick="window.firebaseJhonatan.ativarNotificacoesAgenda()"
+                >
+                    🔔 Ativar Alertas
+                </button>
             </div>
         </section>
     `;
+}
+function adicionarAoGoogleAgenda(id) {
+    const compromissos = JSON.parse(
+        localStorage.getItem(
+            "sistemaJhonatanAgenda"
+        ) || "[]"
+    );
+
+    const compromisso = compromissos.find(
+        (item) =>
+            String(item.id) === String(id)
+    );
+
+    if (!compromisso) {
+        alert(
+            "Não foi possível localizar o compromisso."
+        );
+
+        return;
+    }
+
+    const inicio = new Date(
+        `${compromisso.data}T${compromisso.hora}:00`
+    );
+
+    if (Number.isNaN(inicio.getTime())) {
+        alert(
+            "A data ou a hora do compromisso é inválida."
+        );
+
+        return;
+    }
+
+    const fim = new Date(
+        inicio.getTime() + 60 * 60 * 1000
+    );
+
+    function formatarDataGoogle(data) {
+        return data
+            .toISOString()
+            .replace(/[-:]/g, "")
+            .replace(/\.\d{3}/, "");
+    }
+
+    const lembrete =
+        compromisso.lembreteMinutos || 60;
+
+    const detalhes = [
+        compromisso.descricao || "",
+        "",
+        `Prioridade: ${compromisso.prioridade || "Normal"}`,
+        `Lembrete escolhido no Sistema Jhonatan: ${lembrete} minutos antes`
+    ]
+        .filter(Boolean)
+        .join("\n");
+
+    const parametros = new URLSearchParams({
+        action: "TEMPLATE",
+        text:
+            compromisso.titulo ||
+            "Compromisso",
+        dates:
+            `${formatarDataGoogle(inicio)}/` +
+            `${formatarDataGoogle(fim)}`,
+        details: detalhes,
+        ctz: "America/Sao_Paulo"
+    });
+
+    const enderecoGoogle =
+        "https://calendar.google.com/calendar/render?" +
+        parametros.toString();
+
+    window.open(
+        enderecoGoogle,
+        "_blank",
+        "noopener,noreferrer"
+    );
 }
 function mostrarFormularioAgenda() {
     conteudoPrincipal.innerHTML = `
