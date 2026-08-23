@@ -2247,6 +2247,12 @@ ${compromissos.length === 0
                 <button class="btn-nova-area" onclick="mostrarFormularioAgenda()">
     + Novo Compromisso
 </button>
+<button
+    class="btn-editar-agenda"
+    onclick="window.firebaseJhonatan.ativarNotificacoesAgenda()"
+>
+    🔔 Ativar Alertas
+</button>
             </div>
         </section>
     `;

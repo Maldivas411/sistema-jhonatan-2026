@@ -15,6 +15,10 @@ import {
     setDoc,
     onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import {
+    getMessaging,
+    getToken
+} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-messaging.js";
 
 const firebaseConfig = {
    apiKey: "AIzaSyCOfb1imPNZyclsv4BQx6Nrl31PY4ALaYI",
@@ -28,6 +32,7 @@ const firebaseConfig = {
 const aplicativoFirebase = initializeApp(firebaseConfig);
 const autenticacao = getAuth(aplicativoFirebase);
 const bancoDeDados = getFirestore(aplicativoFirebase);
+const mensagensFirebase = getMessaging(aplicativoFirebase);
 const provedorGoogle = new GoogleAuthProvider();
 
 const emailAutorizado = "engenharia2015.2020@gmail.com";
@@ -115,10 +120,105 @@ onAuthStateChanged(autenticacao, (usuario) => {
         botao.onclick = entrarComGoogle;
     }
 });
+async function ativarNotificacoesAgenda() {
+    try {
+        const usuario = autenticacao.currentUser;
 
+        if (!usuario) {
+            alert("Entre com o Google antes de ativar os alertas.");
+            return null;
+        }
+
+        if (!("Notification" in window)) {
+            alert("Este aparelho não oferece suporte às notificações.");
+            return null;
+        }
+
+        const permissao = await Notification.requestPermission();
+
+        if (permissao !== "granted") {
+            alert(
+                "A permissão para notificações não foi concedida."
+            );
+
+            return null;
+        }
+
+        const registroServiceWorker =
+            await navigator.serviceWorker.register(
+                "./firebase-messaging-sw.js"
+            );
+
+        const token = await getToken(
+            mensagensFirebase,
+            {
+                vapidKey:
+                    "BMn8_Oel6QBIRuro5SJlGfr2lav52alpJBtpExoeVFgoRnj4Gmt7-HarvxOl9Zr61DxZpayWJNO16CfFZ9qPj0Y",
+
+                serviceWorkerRegistration:
+                    registroServiceWorker
+            }
+        );
+
+        if (!token) {
+            alert(
+                "Não foi possível identificar este aparelho para os alertas."
+            );
+
+            return null;
+        }
+
+        let idDispositivo = localStorage.getItem(
+            "sistemaJhonatanIdDispositivo"
+        );
+
+        if (!idDispositivo) {
+            idDispositivo = crypto.randomUUID();
+
+            localStorage.setItem(
+                "sistemaJhonatanIdDispositivo",
+                idDispositivo
+            );
+        }
+
+        await setDoc(
+            doc(
+                bancoDeDados,
+                "tokensNotificacao",
+                `${usuario.uid}_${idDispositivo}`
+            ),
+            {
+                token: token,
+                uid: usuario.uid,
+                email: usuario.email,
+                aparelho: navigator.userAgent,
+                atualizadoEm: new Date().toISOString()
+            }
+        );
+
+        alert(
+            "Alertas ativados com sucesso neste aparelho."
+        );
+
+        return token;
+    } catch (erro) {
+        console.error(
+            "Erro ao ativar notificações:",
+            erro
+        );
+
+        alert(
+            "Não foi possível ativar os alertas neste aparelho."
+        );
+
+        return null;
+    }
+}
 window.firebaseJhonatan = {
     autenticacao,
     bancoDeDados,
+    mensagensFirebase,
+    ativarNotificacoesAgenda,
 
     usuarioAtual() {
         return autenticacao.currentUser;
