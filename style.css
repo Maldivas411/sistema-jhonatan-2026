@@ -639,3 +639,52 @@ body {
     font-size: 14px;
     margin-bottom: 0;
 }
+/* BOTÕES DA AGENDA */
+
+.acoes-agenda {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.btn-editar-agenda,
+.btn-excluir-agenda {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-editar-agenda {
+    color: #ffffff;
+    background-color: #176b4d;
+}
+
+.btn-editar-agenda:hover {
+    background-color: #0f5138;
+    transform: translateY(-1px);
+}
+
+.btn-excluir-agenda {
+    color: #ffffff;
+    background-color: #c94f35;
+}
+
+.btn-excluir-agenda:hover {
+    background-color: #a83e29;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+    .acoes-agenda {
+        flex-direction: column;
+    }
+
+    .btn-editar-agenda,
+    .btn-excluir-agenda {
+        width: 100%;
+    }
+}

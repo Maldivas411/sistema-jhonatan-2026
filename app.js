@@ -2175,6 +2175,19 @@ function enviarProspeccaoParaAreas(id) {
 
     mostrarAreas();
 }
+function formatarDataAgenda(data) {
+    if (!data) {
+        return "";
+    }
+
+    const partes = data.split("-");
+
+    if (partes.length !== 3) {
+        return data;
+    }
+
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
 function mostrarAgenda() {
     document.querySelectorAll(".menu button").forEach(botao => {
         botao.classList.remove("ativo");
@@ -2208,16 +2221,22 @@ ${compromissos.length === 0
     : compromissos.map(item => `
         <div class="card">
             <h3>📌 ${item.titulo}</h3>
-            <div class="acoes-form">
-    <button onclick="editarCompromissoAgenda(${item.id})">
+            <div class="acoes-agenda">
+    <button
+        class="btn-editar-agenda"
+        onclick="editarCompromissoAgenda(${item.id})"
+    >
         ✏️ Editar
     </button>
 
-    <button onclick="excluirCompromissoAgenda(${item.id})">
+    <button
+        class="btn-excluir-agenda"
+        onclick="excluirCompromissoAgenda(${item.id})"
+    >
         🗑️ Excluir
     </button>
 </div>
-            <p><strong>Data:</strong> ${item.data}</p>
+           <p><strong>Data:</strong> ${formatarDataAgenda(item.data)}</p>
             <p><strong>Hora:</strong> ${item.hora}</p>
             <p><strong>Prioridade:</strong> ${item.prioridade}</p>
             ${item.descricao ? `<p><strong>Descrição:</strong> ${item.descricao}</p>` : ""}
