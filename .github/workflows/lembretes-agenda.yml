@@ -1,0 +1,36 @@
+name: Lembretes da agenda
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lembretes-agenda
+  cancel-in-progress: false
+
+jobs:
+  enviar-lembretes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Baixar arquivos do sistema
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Instalar Firebase Admin
+        run: npm install firebase-admin --no-save
+
+      - name: Verificar e enviar lembretes
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/enviar-lembretes.cjs
