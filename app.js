@@ -2017,6 +2017,103 @@ async function salvarProspeccao() {
 
     mostrarProspeccao();
 }
+async function salvarProspeccao() {
+    // Todo o código que você já tem permanece aqui.
+
+    mostrarProspeccao();
+}
+
+// COLE A NOVA FUNÇÃO A PARTIR DAQUI
+
+async function salvarCompromissoAgenda() {
+    const titulo = document
+        .getElementById("agendaTitulo")
+        .value
+        .trim();
+
+    const data = document
+        .getElementById("agendaData")
+        .value;
+
+    const hora = document
+        .getElementById("agendaHora")
+        .value;
+
+    const descricao = document
+        .getElementById("agendaDescricao")
+        .value
+        .trim();
+
+    const prioridade = document
+        .getElementById("agendaPrioridade")
+        .value;
+
+    const lembreteMinutos = Number(
+        document.getElementById("agendaLembrete").value
+    );
+
+    if (!titulo || !data || !hora) {
+        alert("Preencha o título, a data e a hora do compromisso.");
+        return;
+    }
+
+    const dataHoraCompromisso = new Date(`${data}T${hora}:00`);
+
+    if (Number.isNaN(dataHoraCompromisso.getTime())) {
+        alert("A data ou a hora do compromisso é inválida.");
+        return;
+    }
+
+    const dataHoraLembrete = new Date(
+        dataHoraCompromisso.getTime() - lembreteMinutos * 60 * 1000
+    );
+
+    const compromisso = {
+        id: Date.now(),
+        titulo: titulo,
+        data: data,
+        hora: hora,
+        descricao: descricao,
+        prioridade: prioridade,
+        lembreteMinutos: lembreteMinutos,
+        compromissoEm: dataHoraCompromisso.toISOString(),
+        lembreteEm: dataHoraLembrete.toISOString(),
+        status: "Pendente",
+        criadaEm: new Date().toISOString()
+    };
+
+    const lista = JSON.parse(
+        localStorage.getItem("sistemaJhonatanAgenda") || "[]"
+    );
+
+    lista.push(compromisso);
+
+    localStorage.setItem(
+        "sistemaJhonatanAgenda",
+        JSON.stringify(lista)
+    );
+
+    try {
+        await window.firebaseJhonatan.salvarDocumento(
+            "agenda",
+            String(compromisso.id),
+            compromisso
+        );
+
+        alert("Compromisso salvo no computador e no Firebase.");
+    } catch (erro) {
+        console.error(
+            "Erro ao salvar o compromisso no Firebase:",
+            erro
+        );
+
+        alert(
+            "Compromisso salvo no computador, mas não foi possível enviar ao Firebase."
+        );
+    }
+
+    mostrarAgenda();
+}
 function qualificarProspeccao(id) {
     const lista = JSON.parse(
         localStorage.getItem("sistemaJhonatanProspeccoes") || "[]"
@@ -2174,6 +2271,18 @@ function mostrarFormularioAgenda() {
                 </select>
             </div>
 
+            <div class="campo">
+                <label>Lembrete</label>
+                <select id="agendaLembrete">
+                    <option value="0">No horário do compromisso</option>
+                    <option value="15">15 minutos antes</option>
+                    <option value="30">30 minutos antes</option>
+                    <option value="60" selected>1 hora antes</option>
+                    <option value="120">2 horas antes</option>
+                    <option value="1440">1 dia antes</option>
+                </select>
+            </div>
+
             <div class="acoes-form">
                 <button class="btn-nova-area" onclick="salvarCompromissoAgenda()">
                     💾 Salvar Compromisso
@@ -2186,43 +2295,101 @@ function mostrarFormularioAgenda() {
         </section>
     `;
 }
-function salvarCompromissoAgenda() {
+
+async function salvarCompromissoAgenda() {
     const titulo = document.getElementById("agendaTitulo").value.trim();
     const data = document.getElementById("agendaData").value;
     const hora = document.getElementById("agendaHora").value;
     const descricao = document.getElementById("agendaDescricao").value.trim();
     const prioridade = document.getElementById("agendaPrioridade").value;
+    const lembreteMinutos = Number(
+        document.getElementById("agendaLembrete").value
+    );
 
     if (!titulo || !data || !hora) {
         alert("Preencha título, data e hora.");
         return;
     }
 
-    const compromissos = JSON.parse(
-        localStorage.getItem("sistemaJhonatanAgenda") || "[]"
-    );
-
-    compromissos.push({
+    const compromisso = {
         id: Date.now(),
         titulo: titulo,
         data: data,
         hora: hora,
         descricao: descricao,
         prioridade: prioridade,
-        concluido: false
-    });
+        lembreteMinutos: lembreteMinutos,
+        concluido: false,
+        alertaEnviado: false,
+        criadaEm: new Date().toISOString()
+    };
+
+    const compromissos = JSON.parse(
+        localStorage.getItem("sistemaJhonatanAgenda") || "[]"
+    );
+
+    compromissos.push(compromisso);
 
     localStorage.setItem(
         "sistemaJhonatanAgenda",
         JSON.stringify(compromissos)
     );
 
-    alert("Compromisso salvo com sucesso!");
+    let notificacoesPermitidas = false;
+
+    if ("Notification" in window) {
+        try {
+            const permissao = Notification.permission === "default"
+                ? await Notification.requestPermission()
+                : Notification.permission;
+
+            notificacoesPermitidas = permissao === "granted";
+        } catch (erro) {
+            console.error("Erro ao solicitar notificações:", erro);
+        }
+    }
+
+    try {
+        if (!window.firebaseJhonatan) {
+            throw new Error("O Firebase ainda não foi carregado.");
+        }
+
+        if (!window.firebaseJhonatan.usuarioAtual()) {
+            throw new Error("É necessário entrar com o Google.");
+        }
+
+        await window.firebaseJhonatan.salvarDocumento(
+            "agenda",
+            String(compromisso.id),
+            compromisso
+        );
+
+        if (notificacoesPermitidas) {
+            alert(
+                "Compromisso salvo no computador e no Firebase.\n\n" +
+                "A permissão para notificações está ativa."
+            );
+        } else {
+            alert(
+                "Compromisso salvo no computador e no Firebase.\n\n" +
+                "As notificações ainda não estão permitidas neste aparelho."
+            );
+        }
+    } catch (erro) {
+        console.error("Erro ao salvar o compromisso no Firebase:", erro);
+
+        alert(
+            "Compromisso salvo neste aparelho, mas não foi possível enviar ao Firebase."
+        );
+    }
 
     mostrarAgenda();
 }
+
 function excluirCompromissoAgenda(id) {
-    const confirmar = confirm("Deseja realmente excluir este compromisso?");
+    const confirmar = confirm(
+        "Deseja realmente excluir este compromisso?"
+    );
 
     if (!confirmar) return;
 
@@ -2230,7 +2397,9 @@ function excluirCompromissoAgenda(id) {
         localStorage.getItem("sistemaJhonatanAgenda") || "[]"
     );
 
-    const novosCompromissos = compromissos.filter(item => item.id !== id);
+    const novosCompromissos = compromissos.filter(
+        item => item.id !== id
+    );
 
     localStorage.setItem(
         "sistemaJhonatanAgenda",
@@ -2295,7 +2464,17 @@ function editarCompromissoAgenda(id) {
                     <option value="Urgente" ${compromisso.prioridade === "Urgente" ? "selected" : ""}>Urgente</option>
                 </select>
             </div>
-
+<div class="campo">
+    <label>Lembrete</label>
+    <select id="agendaLembrete">
+        <option value="0" ${Number(compromisso.lembreteMinutos) === 0 ? "selected" : ""}>No horário</option>
+        <option value="15" ${Number(compromisso.lembreteMinutos) === 15 ? "selected" : ""}>15 minutos antes</option>
+        <option value="30" ${Number(compromisso.lembreteMinutos) === 30 ? "selected" : ""}>30 minutos antes</option>
+        <option value="60" ${Number(compromisso.lembreteMinutos ?? 60) === 60 ? "selected" : ""}>1 hora antes</option>
+        <option value="120" ${Number(compromisso.lembreteMinutos) === 120 ? "selected" : ""}>2 horas antes</option>
+        <option value="1440" ${Number(compromisso.lembreteMinutos) === 1440 ? "selected" : ""}>1 dia antes</option>
+    </select>
+</div>
             <div class="acoes-form">
                 <button onclick="mostrarAgenda()">
                     ↩ Cancelar
@@ -2327,6 +2506,9 @@ function atualizarCompromissoAgenda(id) {
     const hora = document.getElementById("agendaHora").value;
     const descricao = document.getElementById("agendaDescricao").value.trim();
     const prioridade = document.getElementById("agendaPrioridade").value;
+    const lembrete = Number(
+        document.getElementById("agendaLembrete").value
+    );
 
     if (!titulo || !data || !hora) {
         alert("Preencha título, data e hora.");
@@ -2338,12 +2520,15 @@ function atualizarCompromissoAgenda(id) {
     compromissos[index].hora = hora;
     compromissos[index].descricao = descricao;
     compromissos[index].prioridade = prioridade;
+    compromissos[index].lembrete = lembrete;
+    compromissos[index].alertaEnviado = false;
 
     localStorage.setItem(
         "sistemaJhonatanAgenda",
         JSON.stringify(compromissos)
     );
 
+    alert("Compromisso atualizado com sucesso!");
     mostrarAgenda();
 }
 
