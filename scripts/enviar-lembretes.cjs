@@ -48,46 +48,107 @@ async function buscarAparelhos() {
         .filter((item) => Boolean(item.token));
 }
 
+function obterHorarioCompromisso(
+    compromisso
+) {
+    if (compromisso.compromissoEm) {
+        const horarioSalvo = new Date(
+            compromisso.compromissoEm
+        );
+
+        if (
+            !Number.isNaN(
+                horarioSalvo.getTime()
+            )
+        ) {
+            return horarioSalvo;
+        }
+    }
+
+    if (
+        !compromisso.data ||
+        !compromisso.hora
+    ) {
+        return null;
+    }
+
+    const horario = new Date(
+        `${compromisso.data}` +
+        `T${compromisso.hora}:00-03:00`
+    );
+
+    if (
+        Number.isNaN(
+            horario.getTime()
+        )
+    ) {
+        return null;
+    }
+
+    return horario;
+}
+
+function obterHorarioLembrete(
+    compromisso,
+    horarioCompromisso
+) {
+    if (compromisso.lembreteEm) {
+        const horarioSalvo = new Date(
+            compromisso.lembreteEm
+        );
+
+        if (
+            !Number.isNaN(
+                horarioSalvo.getTime()
+            )
+        ) {
+            return horarioSalvo;
+        }
+    }
+
+    const minutos =
+        Number(
+            compromisso.lembreteMinutos
+        ) || 0;
+
+    return new Date(
+        horarioCompromisso.getTime() -
+        minutos * 60 * 1000
+    );
+}
+
 function compromissoDeveSerAvisado(
     compromisso,
     agora
 ) {
-    if (compromisso.status === "Concluído") {
-        return false;
-    }
-
-    if (compromisso.lembreteEnviado === true) {
-        return false;
-    }
-
-    if (!compromisso.lembreteEm) {
-        return false;
-    }
-
-    const horarioLembrete = new Date(
-        compromisso.lembreteEm
-    );
-
     if (
-        Number.isNaN(
-            horarioLembrete.getTime()
-        )
+        compromisso.concluido === true ||
+        compromisso.status === "Concluído"
     ) {
         return false;
     }
 
-    const horarioCompromisso = new Date(
-        compromisso.compromissoEm ||
-        `${compromisso.data}T${compromisso.hora}:00`
-    );
-
     if (
-        Number.isNaN(
-            horarioCompromisso.getTime()
-        )
+        compromisso.alertaEnviado === true ||
+        compromisso.lembreteEnviado === true
     ) {
         return false;
     }
+
+    const horarioCompromisso =
+        obterHorarioCompromisso(
+            compromisso
+        );
+
+    if (!horarioCompromisso) {
+        return false;
+    }
+
+    const horarioLembrete =
+        obterHorarioLembrete(
+            compromisso,
+            horarioCompromisso
+        );
 
     const limiteFinal = new Date(
         horarioCompromisso.getTime() +
@@ -137,7 +198,8 @@ async function enviarLembrete(
     documento,
     aparelhos
 ) {
-    const compromisso = documento.data();
+    const compromisso =
+        documento.data();
 
     const conteudo =
         mensagemDoCompromisso(
@@ -199,6 +261,7 @@ async function enviarLembrete(
 
     if (resposta.successCount > 0) {
         await documento.ref.update({
+            alertaEnviado: true,
             lembreteEnviado: true,
 
             lembreteEnviadoEm:
