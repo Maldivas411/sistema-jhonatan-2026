@@ -1,4 +1,16 @@
-const admin = require("firebase-admin");
+const {
+    initializeApp,
+    cert
+} = require("firebase-admin/app");
+
+const {
+    getFirestore,
+    FieldValue
+} = require("firebase-admin/firestore");
+
+const {
+    getMessaging
+} = require("firebase-admin/messaging");
 
 const credencialTexto =
     process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -9,14 +21,16 @@ if (!credencialTexto) {
     );
 }
 
-const credencial = JSON.parse(credencialTexto);
+const credencial = JSON.parse(
+    credencialTexto
+);
 
-admin.initializeApp({
-    credential: admin.credential.cert(credencial)
+initializeApp({
+    credential: cert(credencial)
 });
 
-const bancoDeDados = admin.firestore();
-const mensagens = admin.messaging();
+const bancoDeDados = getFirestore();
+const mensagens = getMessaging();
 
 const ENDERECO_SISTEMA =
     "https://maldivas411.github.io/sistema-jhonatan-2026/";
@@ -67,6 +81,14 @@ function compromissoDeveSerAvisado(
         `${compromisso.data}T${compromisso.hora}:00`
     );
 
+    if (
+        Number.isNaN(
+            horarioCompromisso.getTime()
+        )
+    ) {
+        return false;
+    }
+
     const limiteFinal = new Date(
         horarioCompromisso.getTime() +
         60 * 60 * 1000
@@ -82,7 +104,10 @@ function mensagemDoCompromisso(
     compromisso
 ) {
     const titulo =
-        `📅 ${compromisso.titulo || "Compromisso"}`;
+        `📅 ${
+            compromisso.titulo ||
+            "Compromisso"
+        }`;
 
     const dataFormatada =
         compromisso.data
@@ -113,8 +138,11 @@ async function enviarLembrete(
     aparelhos
 ) {
     const compromisso = documento.data();
+
     const conteudo =
-        mensagemDoCompromisso(compromisso);
+        mensagemDoCompromisso(
+            compromisso
+        );
 
     const tokens = aparelhos.map(
         (aparelho) => aparelho.token
@@ -172,10 +200,9 @@ async function enviarLembrete(
     if (resposta.successCount > 0) {
         await documento.ref.update({
             lembreteEnviado: true,
+
             lembreteEnviadoEm:
-                admin.firestore
-                    .FieldValue
-                    .serverTimestamp()
+                FieldValue.serverTimestamp()
         });
     }
 
@@ -190,7 +217,9 @@ async function executar() {
     const agora = new Date();
 
     console.log(
-        `Verificação iniciada em ${agora.toISOString()}`
+        `Verificação iniciada em ${
+            agora.toISOString()
+        }`
     );
 
     const aparelhos =
@@ -219,7 +248,8 @@ async function executar() {
         );
 
     console.log(
-        `${compromissosPendentes.length} lembrete(s) pendente(s).`
+        `${compromissosPendentes.length} ` +
+        "lembrete(s) pendente(s)."
     );
 
     for (
