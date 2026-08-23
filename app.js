@@ -2411,27 +2411,66 @@ async function salvarCompromissoAgenda() {
     mostrarAgenda();
 }
 
-function excluirCompromissoAgenda(id) {
+async function excluirCompromissoAgenda(id) {
     const confirmar = confirm(
         "Deseja realmente excluir este compromisso?"
     );
 
-    if (!confirmar) return;
+    if (!confirmar) {
+        return;
+    }
 
-    const compromissos = JSON.parse(
-        localStorage.getItem("sistemaJhonatanAgenda") || "[]"
-    );
+    try {
+        if (!window.firebaseJhonatan) {
+            throw new Error(
+                "O Firebase ainda não foi carregado."
+            );
+        }
 
-    const novosCompromissos = compromissos.filter(
-        item => item.id !== id
-    );
+        if (!window.firebaseJhonatan.usuarioAtual()) {
+            throw new Error(
+                "É necessário entrar com o Google."
+            );
+        }
 
-    localStorage.setItem(
-        "sistemaJhonatanAgenda",
-        JSON.stringify(novosCompromissos)
-    );
+        await window.firebaseJhonatan.excluirDocumento(
+            "agenda",
+            String(id)
+        );
 
-    mostrarAgenda();
+        const compromissos = JSON.parse(
+            localStorage.getItem(
+                "sistemaJhonatanAgenda"
+            ) || "[]"
+        );
+
+        const novosCompromissos =
+            compromissos.filter(
+                (item) =>
+                    String(item.id) !== String(id)
+            );
+
+        localStorage.setItem(
+            "sistemaJhonatanAgenda",
+            JSON.stringify(novosCompromissos)
+        );
+
+        mostrarAgenda();
+
+        alert(
+            "Compromisso excluído em todos os aparelhos."
+        );
+    } catch (erro) {
+        console.error(
+            "Erro ao excluir o compromisso:",
+            erro
+        );
+
+        alert(
+            "Não foi possível excluir o compromisso. " +
+            "Verifique a conexão com o Firebase."
+        );
+    }
 }
 function editarCompromissoAgenda(id) {
     const compromissos = JSON.parse(
