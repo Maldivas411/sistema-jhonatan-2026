@@ -145,9 +145,17 @@ async function ativarNotificacoesAgenda() {
         }
 
         const registroServiceWorker =
-            await navigator.serviceWorker.register(
-                "./firebase-messaging-sw.js"
-            );
+    await navigator.serviceWorker.register(
+        "./firebase-messaging-sw.js",
+        {
+            scope: "./"
+        }
+    );
+
+await registroServiceWorker.update();
+
+const registroAtivo =
+    await navigator.serviceWorker.ready;
 
         const token = await getToken(
             mensagensFirebase,
@@ -156,7 +164,7 @@ async function ativarNotificacoesAgenda() {
                     "BMn8_Oel6QBIRuro5SJlGfr2lav52alpJBtpExoeVFgoRnj4Gmt7-HarvxOl9Zr61DxZpayWJNO16CfFZ9qPj0Y",
 
                 serviceWorkerRegistration:
-                    registroServiceWorker
+                   registroAtivo
             }
         );
 
